@@ -2,7 +2,10 @@ class Component extends DCLogic {
   // Website leads connection. Paste the Apps Script web app URL here (see SETUP.md). Empty = demo mode.
   LEADS = {
     endpoint: 'https://script.google.com/macros/s/AKfycbzap71o6MA26tqXSkjp3akskjkzFF_pllLwDVRqI6JDjKvTPMC-NW57SCQ0yFyLh5k/exec',
-    guideBase: 'https://sunproduction12.github.io/new-design/assets/guides/',
+    guideBase: 'https://sunpd.app/assets/guides/',
+    // Google Calendar appointment page. Paste the booking link here and every "Book a consultation"
+    // button opens it, so people pick a time right away. While empty, the consultation form is used.
+    bookingUrl: '',
     guideFiles: { en: 'Sun-Production-Google-Business-Guide-EN.pdf', ko: 'Sun-Production-Google-Business-Guide-KO.pdf', es: 'Sun-Production-Google-Business-Guide-ES.pdf' }
   };
 
@@ -151,6 +154,11 @@ class Component extends DCLogic {
   }
 
   openModal(kind) {
+    if (kind === 'consult' && this.LEADS.bookingUrl) {
+      if (window.spEvent) window.spEvent('consult_booking_click', { form: 'consult' });
+      window.open(this.LEADS.bookingUrl, '_blank', 'noopener');
+      return;
+    }
     this.lastFocus = document.activeElement;
     this.setState({ modal: kind, sent: false, sending: false, sendErr: '', emailed: true, errs: {}, menuOpen: false, lb: -1, cs: -1 });
     setTimeout(() => {
@@ -180,6 +188,7 @@ class Component extends DCLogic {
         if (!noGbp && !/^https?:\/\/\S+\.\S+/i.test(v)) errs.gbp = v ? 'Please paste the full link, starting with https://' : 'Please add your Google Business Profile link, or tick the box below if you do not have one yet.';
       } else if (f.req && (!v || v === 'Choose one')) errs[f.id] = 'Please add ' + f.label.toLowerCase() + '.';
       else if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errs[f.id] = 'Please enter a valid email address, like name@business.com.';
+      else if (f.type === 'tel' && v && v.replace(/\D/g, '').length < 7) errs[f.id] = 'Please enter a phone number we can call or text.';
       if (errs[f.id] && !first) first = f.id;
     });
     if (first) {
@@ -187,13 +196,26 @@ class Component extends DCLogic {
       setTimeout(() => { const el = form.elements[first]; if (el && el.focus) el.focus(); }, 30);
       return;
     }
-    if (this.state.modal !== 'guide') {
-      this.setState({ sent: true, errs: {} });
-      return;
-    }
+    const kind = this.state.modal || 'guide';
     const val = (id) => (form.elements[id] ? String(form.elements[id].value || '').trim() : '');
     const q = new URLSearchParams(window.location.search);
-    const data = {
+    const meta = {
+      company_site: val('company_site'), page: window.location.href.split('#')[0], referrer: document.referrer || '',
+      utm_source: q.get('utm_source') || '', utm_medium: q.get('utm_medium') || '', utm_campaign: q.get('utm_campaign') || ''
+    };
+    let data;
+    if (kind !== 'guide') {
+      // audit / consult / creator / partner / kit / dir: every visible field, plus the same tracking fields as the guide
+      data = { form: kind };
+      fields.forEach((f) => {
+        const el = form.elements[f.id];
+        if (!el || f.type === 'lang') return;
+        if (f.type === 'check') { data[f.id] = !!el.checked; return; }
+        const v = String(el.value || '').trim();
+        data[f.id] = f.type === 'select' && v === 'Choose one' ? '' : v;
+      });
+      Object.assign(data, meta);
+    } else data = {
       form: 'guide', name: val('name'), business: val('business'), email: val('email'), phone: val('phone'),
       gbp: noGbp ? '' : val('gbp'), noGbp: noGbp, category: val('category') === 'Choose one' ? '' : val('category'),
       instagram: val('instagram'), website: val('website'), interest: val('interest') === 'Choose one' ? '' : val('interest'),
@@ -205,18 +227,24 @@ class Component extends DCLogic {
       this.setState({ sent: true, errs: {}, emailed: true });
       return;
     }
+    // local preview: show the thank-you screen without writing test rows into the real sheet
+    if (window.location.protocol === 'file:') { this.setState({ sent: true, errs: {}, emailed: true }); return; }
     this.setState({ sending: true, sendErr: '', errs: {} });
     fetch(this.LEADS.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
       .then((r) => r.json())
       .then((r) => {
-        if (r && r.ok) { this.setState({ sending: false, sent: true, emailed: r.emailed !== false }); return; }
+        if (r && r.ok) {
+          this.setState({ sending: false, sent: true, emailed: r.emailed !== false });
+          if (window.spLead) window.spLead(kind);
+          return;
+        }
         if (r && r.error === 'invalid' && r.fields) {
           const back = {};
           r.fields.forEach((id) => { back[id] = id === 'gbp' ? 'Please check your Google Business Profile link.' : 'Please check this field.'; });
           this.setState({ sending: false, errs: back });
           return;
         }
-        const msg = r && r.error === 'too_many' ? 'You have already requested the guide several times. Please check your inbox, or try again in an hour.' : 'Something went wrong. Please try again in a moment, or email marketer@sunproduction.app.';
+        const msg = r && r.error === 'too_many' ? (kind === 'guide' ? 'You have already requested the guide several times. Please check your inbox, or try again in an hour.' : 'We already have your details. Please try again in an hour, or call us at +1 (720) 656-5751.') : 'Something went wrong. Please try again in a moment, or call us at +1 (720) 656-5751.';
         this.setState({ sending: false, sendErr: msg });
       })
       .catch(() => this.setState({ sending: false, sendErr: 'We could not send your details. Please check your connection and try again, or email marketer@sunproduction.app.' }));
@@ -264,7 +292,7 @@ class Component extends DCLogic {
     const s = this.state || {};
     const raw = this.props.accent ?? '#699DD0';
     const accent = /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : '#699DD0';
-    const accentDeep = this.mix(accent, '#0F1B28', 0.6);
+    const accentDeep = this.mix(accent, '#0F1B28', 0.54);
     const accentTint = this.mix(accent, '#FFFFFF', 0.2);
 
     const industries = [
@@ -382,10 +410,10 @@ class Component extends DCLogic {
       audit: {
         title: 'Get a free business audit',
         sub: 'We review your Google profile, website, social media and follow-up, then show you what to fix first.',
-        fields: [F.name, F.biz, F.email, F.phone, F.web, { id: 'profile', label: 'Instagram or Google profile link', type: 'text' }, { id: 'industry', label: 'Industry', type: 'select', opts: [pick1, 'Restaurant or café', 'Beauty and wellness', 'Real estate', 'Automotive', 'Retail', 'Professional services', 'Other'] }, { id: 'help', label: 'What would you like help with?', type: 'area', full: true }],
+        fields: [F.name, F.biz, Object.assign({}, F.phone, { req: true }), Object.assign({}, F.email, { label: 'Email (optional)', req: false }), F.web, { id: 'profile', label: 'Instagram or Google profile link', type: 'text' }, { id: 'industry', label: 'Industry', type: 'select', opts: [pick1, 'Restaurant or café', 'Beauty and wellness', 'Real estate', 'Automotive', 'Retail', 'Professional services', 'Other'] }, { id: 'help', label: 'What would you like help with?', type: 'area', full: true }],
         submit: 'Request My Free Audit',
         doneTitle: 'Your audit request is in',
-        doneText: 'We\'ll review your business and email you to arrange the next step.',
+        doneText: 'We\'ll review your business and call or text you to arrange the next step.',
         doneLink: '', doneHref: '',
         offerQ: 'Prefer to talk it through first?', offerLabel: 'Book a consultation', offerTo: 'consult'
       },
@@ -459,7 +487,7 @@ class Component extends DCLogic {
       accentDeep: accentDeep,
       accentTint: accentTint,
 
-      cr: (() => { const k = s.crStep || 0; const o = { y: (k * 106) + 'px' }; [0, 1, 2].forEach((i) => { o['h' + i] = i === k ? accentDeep : '#B3C0CC'; o['o' + i] = i === k ? 1 : 0.55; }); return o; })(),
+      cr: (() => { const k = s.crStep || 0; const o = { y: (k * 106) + 'px' }; [0, 1, 2].forEach((i) => { o['h' + i] = i === k ? accentDeep : '#7C8B9A'; o['o' + i] = i === k ? 1 : 0.55; }); return o; })(),
       menuOpen: !!s.menuOpen,
       menuExp: s.menuOpen ? 'true' : 'false',
       toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
