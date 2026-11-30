@@ -10,7 +10,7 @@
 (function () {
   var CONFIG = {
     ga4: 'G-391HN34Q30',    // GA4 Measurement ID (Sun Production – sunpd.app)
-    pixel: ''   // Meta Pixel ID, e.g. '123456789012345'
+    pixel: '1764739538551582'   // Meta Pixel ID, e.g. '123456789012345'
   };
 
   var live = /(^|\.)sunpd\.app$/.test(location.hostname);
