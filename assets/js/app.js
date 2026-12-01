@@ -12,7 +12,7 @@ class Component extends DCLogic {
   // Philly Korean Map: while live is false, "Get early access" opens the early-access form here,
   // and directory links scroll to the Community section instead of the not-yet-connected domain.
   // Set live: true once https://www.phillykoreanmap.app opens the app.
-  PKM = { live: false, url: 'https://www.phillykoreanmap.app' };
+  PKM = { live: true, url: 'https://www.phillykoreanmap.app' };
 
   // Case study figures stay hidden until Yoomin approves each client (task: stop showing unverified numbers).
   // Change a client to true once its numbers are confirmed.
@@ -547,7 +547,7 @@ class Component extends DCLogic {
       creative: crList,
       v: { reelRow: cf === 'all' || cf === 'Reels' || cf === 'Creator Campaigns', photo: cf === 'Photography', social: cf === 'Social Posts', meta: cf === 'Meta Ads', creator: cf === 'Creator Campaigns' },
       qd: qd,
-      pkmLabel: (new Date() >= new Date(2026, 11, 1)) ? 'Open the app' : 'Get early access',
+      pkmLabel: this.PKM.live ? 'Open the app' : 'Get early access',
       pkmLive: !!this.PKM.live,
       pkmSoon: !this.PKM.live,
       pkmUrl: this.PKM.url,
