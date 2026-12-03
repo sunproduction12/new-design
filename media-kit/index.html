@@ -1444,6 +1444,17 @@ footer .wrap{flex-wrap:wrap}
   #meta-addon:not(.is-open) .v3-open{background:rgba(255,255,255,.95);border-color:transparent;color:var(--navy)}
 }
 
+
+/* Mobile photo cards: stronger text legibility */
+@media (max-width:899px){
+  #package-02:not(.is-open) h3,#package-03:not(.is-open) h3,#package-04:not(.is-open) h3,#package-05:not(.is-open) h3,#meta-addon:not(.is-open) h3,#package-02:not(.is-open) .v3-name,#package-03:not(.is-open) .v3-name,#package-04:not(.is-open) .v3-name,#package-05:not(.is-open) .v3-name,#meta-addon:not(.is-open) .v3-name,#package-02:not(.is-open) .v3-num,#package-03:not(.is-open) .v3-num,#package-04:not(.is-open) .v3-num,#package-05:not(.is-open) .v3-num,#meta-addon:not(.is-open) .v3-num{text-shadow:0 1px 3px rgba(0,0,0,.55),0 2px 14px rgba(0,0,0,.6)!important}
+  #package-02:not(.is-open) .v3-pre,#package-03:not(.is-open) .v3-pre,#package-04:not(.is-open) .v3-pre,#package-05:not(.is-open) .v3-pre,#meta-addon:not(.is-open) .v3-pre,#package-02:not(.is-open) .v3-amt small,#package-03:not(.is-open) .v3-amt small,#package-04:not(.is-open) .v3-amt small,#package-05:not(.is-open) .v3-amt small,#meta-addon:not(.is-open) .v3-amt small,#package-02:not(.is-open) .v3-inc,#package-03:not(.is-open) .v3-inc,#package-04:not(.is-open) .v3-inc,#package-05:not(.is-open) .v3-inc,#meta-addon:not(.is-open) .v3-inc{text-shadow:0 1px 2px rgba(0,0,0,.6),0 2px 10px rgba(0,0,0,.55)!important}
+  #package-02:not(.is-open) .v3-amt b,#package-03:not(.is-open) .v3-amt b,#package-04:not(.is-open) .v3-amt b,#package-05:not(.is-open) .v3-amt b,#meta-addon:not(.is-open) .v3-amt b{text-shadow:0 1px 3px rgba(0,0,0,.5),0 4px 20px rgba(0,0,0,.55)!important}
+  #package-02:not(.is-open) .v3-open,#package-03:not(.is-open) .v3-open,#package-04:not(.is-open) .v3-open,#package-05:not(.is-open) .v3-open,#meta-addon:not(.is-open) .v3-open{text-shadow:none!important}
+  :is(#package-02,#package-03,#package-04,#package-05,#meta-addon):not(.is-open){position:relative;overflow:hidden}
+  :is(#package-02,#package-03,#package-04,#package-05,#meta-addon):not(.is-open)::before{content:"";position:absolute;inset:0;background:rgba(8,14,30,.22);pointer-events:none;z-index:0}
+  :is(#package-02,#package-03,#package-04,#package-05,#meta-addon):not(.is-open)>*{position:relative;z-index:1}
+}
 </style>
 
 <script defer src="/assets/js/track.js"></script>
